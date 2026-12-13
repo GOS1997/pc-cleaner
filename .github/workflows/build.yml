@@ -17,25 +17,25 @@ jobs:
   test-windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
       - run: pip install -r requirements.txt
       - run: python tools/check_safety.py
       - run: python -m pc_cleaner --scan --items 3
 
   mac:
-    runs-on: macos-14   # Apple Silicon
+    runs-on: macos-latest   # Apple Silicon
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
       - run: pip install -r requirements.txt pyinstaller
       - run: python tools/check_safety.py
       - run: python -m pc_cleaner --scan --items 3
       - run: python -c "import pc_cleaner.app"
       - run: bash scripts/build_mac.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: mac-dmg
           path: build/installer/*.dmg
