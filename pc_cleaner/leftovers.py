@@ -12,7 +12,10 @@ A folder is a candidate only if:
 import os
 import re
 import time
-import winreg
+try:
+    import winreg  # Windows only; leftovers_mac.py reuses the thresholds and matches() below
+except ImportError:
+    winreg = None
 
 from .safety import LOCAL, ROAMING, LOCALLOW, PROGRAMDATA, HOME, is_link, norm
 

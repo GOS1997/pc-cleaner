@@ -9,7 +9,7 @@
   --blue: #0A84FF;
   --red: #FF453A;
   --radius: 22px;
-  --font: "Segoe UI Variable Display", "Segoe UI", "Microsoft JhengHei UI", "Microsoft JhengHei", system-ui, sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", "PingFang HK", "Microsoft JhengHei UI", "Microsoft JhengHei", system-ui, sans-serif;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: var(--bg); color: var(--text); font-family: var(--font); height: 100%; }

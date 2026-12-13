@@ -1,4 +1,4 @@
-"""Draw the app icon (assets/icon.ico + icon.png): blue rounded square, white broom and sparkle.
+"""Draw the app icon (assets/icon.ico, icon.icns for the Mac, icon.png): blue rounded square, white broom and sparkle.
 Run once: python tools\\make_icon.py"""
 import os
 
@@ -40,4 +40,5 @@ if __name__ == "__main__":
     im = draw()
     im.resize((256, 256), Image.LANCZOS).save(os.path.join(OUT, "icon.png"))
     im.save(os.path.join(OUT, "icon.ico"), sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+    im.save(os.path.join(OUT, "icon.icns"))
     print("wrote", OUT)

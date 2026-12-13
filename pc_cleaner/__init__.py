@@ -1,2 +1,2 @@
-"""pc-cleaner: safe junk-file cleaner for Windows."""
-__version__ = "1.0.0"
+"""pc-cleaner: safe junk-file cleaner for Windows and macOS."""
+__version__ = "1.1.0"

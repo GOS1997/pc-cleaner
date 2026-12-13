@@ -4,10 +4,9 @@ import os
 import shutil
 import time
 
-from . import recyclebin
-from .leftovers import MIN_SIZE, find_leftovers
-from .rules_windows import CATEGORIES, FINDERS
-from .safety import is_link, is_safe, set_excluded
+from . import trash
+from .rules import CATEGORIES, FINDERS, MIN_SIZE, find_leftovers
+from .safety import BLOCKED_NAMES, BLOCKED_PREFIXES, GAME_NAMES, IS_WIN, is_link, is_safe, set_excluded
 
 
 def iter_files(item, min_age_days=0):
@@ -35,9 +34,14 @@ def iter_files(item, min_age_days=0):
                 if is_link(e):
                     continue
                 if e.is_dir(follow_symlinks=False):
+                    low = e.name.lower()
+                    if low in BLOCKED_NAMES or low in GAME_NAMES or (BLOCKED_PREFIXES and low.startswith(BLOCKED_PREFIXES)):
+                        continue  # never deleted, so not counted either
                     if not item.get("top_only"):
                         stack.append(e.path)
                     continue
+                if not e.is_file(follow_symlinks=False):
+                    continue  # sockets, pipes, devices: never touched
                 if pats and not any(fnmatch.fnmatch(e.name.lower(), p) for p in pats):
                     continue
                 st = e.stat(follow_symlinks=False)
@@ -78,15 +82,16 @@ def scan(settings, progress=lambda text, frac: None):
         disabled = set(settings.get("disabled_apps", {}).get(c["id"], []))
         items = []
         if c["id"] == "bin":
-            size, count = recyclebin.info()
-            cat.update(size=size, files=count, items=[], apps=[])
+            size, count = trash.info()
+            # -1: the Mac does not let us look inside the Trash (no Full Disk Access)
+            cat.update(size=max(size, 0), files=max(count, 0), unknown=size < 0, items=[], apps=[])
             cats.append(cat)
             continue
         raw = find_leftovers() if c["id"] == "leftovers" else FINDERS[c["id"]]()
         for j, it in enumerate(raw):
             if not safe_item(it):
                 continue  # blocked place (game, personal, excluded): never shown
-            age = min_age if c["id"] == "temp" else 0
+            age = min_age if c.get("aged") else 0
             size, files, newest = measure(it, age)
             if c["id"] == "leftovers":
                 if size < MIN_SIZE or newest > it["min_idle"]:
@@ -104,5 +109,5 @@ def scan(settings, progress=lambda text, frac: None):
         cat["apps"] = sorted({x["app"] for x in items})
         cats.append(cat)
     progress("done", 1.0)
-    du = shutil.disk_usage(os.environ.get("SystemDrive", "C:") + "\\")
+    du = shutil.disk_usage(os.environ.get("SystemDrive", "C:") + "\\" if IS_WIN else "/")
     return dict(categories=cats, disk=dict(total=du.total, used=du.used, free=du.free), time=time.time())

@@ -23,7 +23,7 @@ def dry_run(show_items):
             for i in c["items"][:show_items]:
                 print(f"        {fmt(i['size']):>10}  {i['label']}   [{i['path']}]")
     d = r["disk"]
-    print(f"\nOne-tap Clean would free about {fmt(one_tap)}.  C: free {fmt(d['free'])} of {fmt(d['total'])}.")
+    print(f"\nOne-tap Clean would free about {fmt(one_tap)}.  Disk free {fmt(d['free'])} of {fmt(d['total'])}.")
 
 
 def main():

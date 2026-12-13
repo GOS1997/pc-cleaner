@@ -1,9 +1,9 @@
-"""Settings and history in %USERPROFILE%\\.pc-cleaner\\."""
+"""Settings and history in ~/.pc-cleaner/ (%USERPROFILE%\\.pc-cleaner on Windows)."""
 import json
 import os
 import time
 
-from .rules_windows import CATEGORIES
+from .rules import CATEGORIES
 
 DIR = os.path.join(os.path.expanduser("~"), ".pc-cleaner")
 SETTINGS = os.path.join(DIR, "settings.json")
@@ -16,7 +16,7 @@ def defaults():
         disabled_apps={},      # category id -> [app names switched off]
         excluded=[],           # folders never touched
         min_age_days=1,        # temp files younger than this are kept
-        lang="auto",           # "auto" (follow Windows), "zh" or "en"
+        lang="auto",           # "auto" (follow the OS), "zh" or "en"
         seen_intro=False,      # first-run notice shown and accepted
     )
 

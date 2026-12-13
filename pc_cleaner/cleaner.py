@@ -1,13 +1,10 @@
 """Delete what the user picked. Every single path is checked by safety.is_safe first."""
 import os
 import re
-import shutil
 import subprocess
 
-from send2trash import send2trash
-
-from . import recyclebin
-from .safety import is_link, is_safe
+from . import trash
+from .safety import IS_WIN, is_safe
 from .scanner import iter_files, safe_item
 
 
@@ -16,6 +13,9 @@ def _tok(s):
 
 
 def running_processes():
+    if not IS_WIN:
+        out = subprocess.run(["ps", "-axo", "comm="], capture_output=True, text=True).stdout
+        return {_tok(os.path.basename(line.strip())) for line in out.splitlines() if line.strip()}
     out = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True,
                          creationflags=0x08000000).stdout
     return {_tok(os.path.splitext(line.split('","')[0].strip('"'))[0]) for line in out.splitlines() if line}
@@ -33,13 +33,6 @@ def running_apps(items):
                     hit.append(it["app"])
                 break
     return hit
-
-
-def bin_room():
-    """Rough free room in the Recycle Bin of C: (Windows' default limit is about 5% of the drive)."""
-    total = shutil.disk_usage(os.environ.get("SystemDrive", "C:") + "\\").total
-    used, _ = recyclebin.info()
-    return max(int(total * 0.05) - used, 1024 ** 3)
 
 
 def _remove_empty_dirs(root, roots):
@@ -84,7 +77,7 @@ def _delete_tree(path, roots):
 def clean(items, allow_permanent=False, skip_apps=()):
     """Clean the given scanned items. Returns a result dict for the UI and history."""
     res = dict(freed=0, deleted=0, skipped=0, trashed=[], too_big=[], blocked=0, skipped_apps=list(skip_apps))
-    room = bin_room()
+    room = trash.room()
     for it in items:
         if it["app"] in skip_apps:
             continue
@@ -117,11 +110,11 @@ def clean(items, allow_permanent=False, skip_apps=()):
                 res["deleted"] += it["files"]
                 continue
             try:
-                send2trash(it["path"])
+                where = trash.send(it["path"])
                 room -= it["size"]
                 res["freed"] += it["size"]
                 res["deleted"] += it["files"]
-                res["trashed"].append(dict(path=it["path"], label=it["label"], size=it["size"]))
+                res["trashed"].append(dict(path=it["path"], label=it["label"], size=it["size"], where=where))
             except OSError:
                 res["skipped"] += 1
         else:

@@ -136,14 +136,99 @@ const CAT_ZH = {
   bin: ["資源回收筒", "之前刪除的檔案", "資源回收筒中的所有東西。清空是永久的，所以永遠不包括在一鍵清理之內。"],
 };
 
+// ---------------------------------------------------------------- macOS wording
+// Overrides for the Mac (set OS = "mac" at start). Missing keys fall back to the text above.
+let OS = "win";
+const STR_MAC = {
+  en: {
+    bin: "Trash", driveC: "Macintosh HD", openExplorer: "Show in Finder",
+    scanFailed: "Scan failed. Details in ~/.pc-cleaner/logs/app.log.",
+    cleanFailed: "Cleaning failed. Details in ~/.pc-cleaner/logs/app.log.",
+    binWhole: "The Trash is emptied as a whole.<br>This cannot be undone.",
+    emptyBinBtn: "Empty Trash ({0})", emptyBinBtnUnknown: "Empty Trash", moveToBin: "Move {0} to Trash",
+    emptyBinQ: "Empty the Trash?",
+    emptyBinBody: "<b>{0}</b> in {1} items will be deleted <b>permanently</b>. Things you restore from History later will be gone too.",
+    emptyBinBodyUnknown: "Everything in the Trash will be deleted <b>permanently</b>. Things you restore from History later will be gone too.<br><br>The first time, macOS asks whether PC Cleaner may control Finder: press <b>Allow</b>.",
+    binEmptied: "Trash emptied",
+    winRefused: "macOS did not allow it. Allow PC Cleaner under System Settings > Privacy & Security > Automation > Finder, or empty the Trash in Finder.",
+    binUnknown: "size unknown",
+    tooBig: "Too big for the Trash",
+    resTrashed: "Moved <b>{0}</b> items to the Trash. You can put them back from <b>History</b>.",
+    moveToBinShort: "Move to Trash", someToBin: "<br>{0} of them go to the Trash, so you can restore them from History.",
+    restoreN: (n) => `Restore ${n} item${n > 1 ? "s" : ""} from Trash`, toBinN: " · {0} to Trash",
+    restoreGone: "{0} no longer in the Trash (it was emptied).",
+    restoreDenied: "{0} could not be put back because macOS did not allow it. Open the Trash, right-click the item and choose <b>Put Back</b>.",
+    openTrash: "Open Trash",
+    appsOpenBody: "These apps are running. Cleaning their cache while they are open can make them misbehave until you restart them:<ul>{0}</ul>Quit them and press <b>Check again</b>, or skip them this time. Nothing is quit for you.",
+    langAuto: "Follow macOS",
+    protectedText: "macOS system folders, Applications, your Documents, Desktop, Pictures (and Photos library), Movies, Music, iCloud Drive and cloud folders, Mail, Messages, Keychains, iPhone backups, every Apple (com.apple) folder, game folders (Steam, Minecraft launchers, emulators), any .git folder, and the excluded folders above. Links are never followed.",
+    introBody: "PC Cleaner finds temp files, caches, old installers and leftovers, and deletes only what you choose.<ul><li>Caches are deleted directly; apps rebuild them by themselves.</li><li>Installers, leftovers and AI models go to the <b>Trash</b> and can be put back from <b>History</b>.</li><li>macOS, Applications, your personal folders, Photos, Mail, iCloud and game folders are never touched.</li><li>macOS may ask to allow access to Downloads, or to control Finder (to empty the Trash).</li><li>Look at what is ticked before you press Clean. You use this app at your own risk.</li></ul>",
+    fdaTitle: "More cleaning (Full Disk Access)",
+    fdaOn: "Allowed. Safari's cache and the Trash size are included.",
+    fdaOff: "Not allowed (fine for most people). Allowing it adds Safari's cache and shows the Trash size. It lets PC Cleaner read protected folders; the safety rules stay the same.",
+    fdaSteps: "System Settings > Privacy & Security > Full Disk Access: turn on <b>PC Cleaner</b> (press + to add it from Applications if missing), then quit and reopen PC Cleaner.",
+    fdaBtn: "Open System Settings", fdaRecheck: "Check again",
+  },
+  zh: {
+    bin: "廢紙箕", driveC: "Macintosh HD", openExplorer: "在 Finder 中顯示",
+    scanFailed: "掃描失敗，詳情見 ~/.pc-cleaner/logs/app.log。",
+    cleanFailed: "清理失敗，詳情見 ~/.pc-cleaner/logs/app.log。",
+    binWhole: "廢紙箕只能整個清空。<br>清空後無法復原。",
+    emptyBinBtn: "清空廢紙箕（{0}）", emptyBinBtnUnknown: "清空廢紙箕", moveToBin: "將 {0} 移至廢紙箕",
+    emptyBinQ: "清空廢紙箕？",
+    emptyBinBody: "{1} 個項目共 <b>{0}</b> 會被<b>永久刪除</b>。之後亦無法再從「記錄」還原。",
+    emptyBinBodyUnknown: "廢紙箕內所有東西會被<b>永久刪除</b>。之後亦無法再從「記錄」還原。<br><br>第一次使用時，macOS 會問是否容許 PC Cleaner 控制 Finder：請按<b>允許</b>。",
+    binEmptied: "已清空廢紙箕",
+    winRefused: "macOS 不容許此操作。請到 系統設定 > 私隱與安全性 > 自動化 > Finder 容許 PC Cleaner，或直接在 Finder 清空廢紙箕。",
+    binUnknown: "大小不明",
+    tooBig: "太大，放不進廢紙箕",
+    resTrashed: "已將 <b>{0}</b> 個項目移至廢紙箕，可在<b>記錄</b>中還原。",
+    moveToBinShort: "移至廢紙箕", someToBin: "<br>其中 {0} 項會移至廢紙箕，可在「記錄」中還原。",
+    restoreN: (n) => `從廢紙箕還原 ${n} 個項目`, toBinN: " · {0} 項移至廢紙箕",
+    restoreGone: "{0} 項已不在廢紙箕（已被清空）。",
+    restoreDenied: "{0} 項未能放回，因為 macOS 不容許。請打開廢紙箕，在項目上按右鍵，選「放回原位」。",
+    openTrash: "打開廢紙箕",
+    appsOpenBody: "以下程式正在執行。在它們開着時清理快取，可能令它們出現問題，直至重新開啟：<ul>{0}</ul>請先結束它們再按<b>重新檢查</b>，或今次略過。本程式不會替你結束任何程式。",
+    langAuto: "跟隨 macOS",
+    protectedText: "macOS 系統資料夾、應用程式、你的文件、桌面、圖片（包括相片圖庫）、影片、音樂、iCloud 雲碟和其他雲端資料夾、郵件、訊息、鑰匙圈、iPhone 備份、所有 Apple（com.apple）資料夾、遊戲資料夾（Steam、Minecraft 啟動器、模擬器）、所有 .git 資料夾，以及你在上面加入的資料夾。不會跟隨捷徑連結。",
+    introBody: "PC Cleaner 會找出暫存檔、快取、舊安裝檔和解除安裝殘留，只會刪除你選擇的項目。<ul><li>快取會直接刪除，程式會自行重建。</li><li>安裝檔、殘留資料夾和 AI 模型會移至<b>廢紙箕</b>，可在<b>記錄</b>中還原。</li><li>絕不觸碰 macOS、應用程式、你的個人資料夾、相片、郵件、iCloud 和遊戲資料夾。</li><li>macOS 可能會問是否容許存取「下載項目」，或控制 Finder（用來清空廢紙箕）。</li><li>按「清理」前請先看清楚已選的項目。使用本程式的風險由你自行承擔。</li></ul>",
+    fdaTitle: "更多清理（完整磁碟取用權限）",
+    fdaOn: "已容許。已包括 Safari 快取和廢紙箕大小。",
+    fdaOff: "未容許（大部分人毋須開啟）。開啟後會加入 Safari 快取並顯示廢紙箕大小。它讓 PC Cleaner 讀取受保護的資料夾；安全規則不變。",
+    fdaSteps: "系統設定 > 私隱與安全性 > 完整磁碟取用權限：開啟 <b>PC Cleaner</b>（如未列出，按 + 從「應用程式」加入），然後結束並重新開啟 PC Cleaner。",
+    fdaBtn: "打開系統設定", fdaRecheck: "重新檢查",
+  },
+};
+const CAT_ZH_MAC = {
+  temp: ["暫存檔案", "安裝程式和軟件留下的檔案",
+    "程式放在你的暫存資料夾後忘記刪除的檔案。只會刪除比「保留日數」更舊的檔案。刪除後：不會失去你在用的東西。"],
+  browser: ["瀏覽器快取", "網頁的暫存副本",
+    "Chrome、Edge、Brave、Vivaldi、Opera 和 Firefox 為了加快開啟網頁而保存的圖片和程式碼（開啟完整磁碟取用權限後亦包括 Safari）。絕不觸碰 Cookie、登入資料、瀏覽記錄和書籤。刪除後：網站第一次開啟會稍慢，之後快取會再建立。"],
+  app: ["程式快取", "Spotify、Discord、Slack、VS Code 等",
+    "每個程式在 Library/Caches 的快取資料夾，以及程式 Application Support 內的 Cache、Code Cache、GPUCache 資料夾。不會觸碰 Apple 自己的快取。對話、設定和登入資料都會保留。刪除後：程式第一次開啟可能稍慢，會自行重建快取。"],
+  dev: ["開發工具快取", "pip、npm、Homebrew、Xcode 編譯資料等",
+    "pip、uv、npm、Yarn、pnpm、Homebrew、CocoaPods、Gradle、Cargo、Go 和 conda 之前下載過的套件，以及 Xcode 的 DerivedData（編譯結果）。你的專案照常運作。刪除後：下次安裝會重新下載；下次 Xcode 編譯會較慢。"],
+  macx: ["Mac 雜項", "程式記錄檔和當機報告",
+    "程式寫在 Library/Logs 的記錄檔和當機報告。只會刪除比「保留日數」更舊的檔案。刪除後：舊的當機報告會消失；你用的東西不受影響。"],
+  xcode: ["Xcode 雜項", "舊 iOS 裝置檔案、模擬器快取、封存",
+    "iOS DeviceSupport 資料夾（每個連接過的 iPhone／iOS 版本一個）、模擬器快取和 Xcode 封存（你匯出過的 App 版本）。重新提交或除錯 App 時可能需要封存：只選你肯定不要的。選取的資料夾會移至廢紙箕。"],
+  installers: ["舊安裝檔", "下載項目中的磁碟映像和安裝套件",
+    "下載項目資料夾中的安裝檔和壓縮檔（.dmg .pkg .zip .7z .iso .xip），由大至小排列。選擇不再需要的，它們會移至廢紙箕。"],
+  leftovers: ["解除安裝殘留", "已移除 App 的資料夾",
+    "Library/Application Support 中找不到對應「應用程式」的資料夾。這是推測：指令列工具和放在其他地方的 App 也可能出現在這裏。不會替你預先選取；選取的資料夾會移至廢紙箕。"],
+  bin: ["廢紙箕", "之前刪除的檔案", "廢紙箕中的所有東西。清空是永久的，所以永遠不包括在一鍵清理之內。未開啟完整磁碟取用權限時，大小不明，會請 Finder 代為清空。"],
+};
+const catZh = (id) => (OS === "mac" && CAT_ZH_MAC[id]) || CAT_ZH[id];
+
 function t(key, ...args) {
-  const v = (STR[LANG] && STR[LANG][key]) ?? STR.en[key] ?? key;
+  const m = OS === "mac" ? STR_MAC : {};
+  const v = (m[LANG] && m[LANG][key]) ?? (STR[LANG] && STR[LANG][key]) ?? (m.en && m.en[key]) ?? STR.en[key] ?? key;
   if (typeof v === "function") return v(...args);
   return v.replace(/\{(\d)\}/g, (_, i) => args[+i] ?? "");
 }
-const catName = (c) => (LANG === "zh" && CAT_ZH[c.id] ? CAT_ZH[c.id][0] : c.name);
-const catShort = (c) => (LANG === "zh" && CAT_ZH[c.id] ? CAT_ZH[c.id][1] : c.short);
-const catHelp = (c) => (LANG === "zh" && CAT_ZH[c.id] ? CAT_ZH[c.id][2] : c.help);
+const catName = (c) => (LANG === "zh" && catZh(c.id) ? catZh(c.id)[0] : c.name);
+const catShort = (c) => (LANG === "zh" && catZh(c.id) ? catZh(c.id)[1] : c.short);
+const catHelp = (c) => (LANG === "zh" && catZh(c.id) ? catZh(c.id)[2] : c.help);
 
 // Item labels from Python: translate the few English words in them.
 const LABEL_ZH = [
@@ -151,6 +236,8 @@ const LABEL_ZH = [
   [/^Crash dumps/, "當機傾印"], [/^Error reports/, "錯誤報告"], [/^Internet cache/, "Internet 快取"],
   [/^Hugging Face model/, "Hugging Face 模型"], [/^Hugging Face dataset/, "Hugging Face 資料集"],
   [/all models$/, "全部模型"], [/^(\S+) cache$/, "$1 快取"],
+  [/^Your temp folder$/, "你的暫存資料夾"], [/^App logs and crash reports$/, "程式記錄檔和當機報告"],
+  [/^Simulator caches$/, "模擬器快取"], [/ · Caches$/, " · 快取"], [/^Archive · /, "封存 · "],
 ];
 function L(label) {
   if (LANG !== "zh") return label;

@@ -110,8 +110,10 @@ async function startScan() {
 // Category name before the first scan result exists (progress text is a category id).
 const CAT_EN = { temp: "Temp files", browser: "Browser cache", app: "App caches", ai_app: "AI app caches", dev: "Developer caches",
   winx: "Windows extras", models: "AI models", shader: "Graphics shader cache", installers: "Old installers",
-  leftovers: "Uninstall leftovers", bin: "Recycle Bin" };
-const catNameById = (id) => catName({ id, name: CAT_EN[id] || id });
+  leftovers: "Uninstall leftovers", macx: "Mac extras", xcode: "Xcode extras" };
+const catNameById = (id) => catName({ id, name: id === "bin" ? t("bin") : CAT_EN[id] || id });
+// Mac without Full Disk Access: the Trash cannot be looked into.
+const binCount = (c) => (c.unknown ? t("binUnknown") : t("items", num(c.files)));
 
 // ---------------------------------------------------------------- overview
 function renderOverview() {
@@ -129,7 +131,7 @@ function renderOverview() {
   const parts = [
     { name: t("oneTap"), color: "#FF9F0A", size: one, sub: t("safeSub") },
     { name: t("toReview"), color: "#BF5AF2", size: review, sub: t("youPick") },
-    { name: t("bin"), color: "#FF6482", size: bin, sub: t("items", num(cat("bin").files)) },
+    { name: t("bin"), color: "#FF6482", size: bin, sub: binCount(cat("bin")) },
   ];
   $("stats").innerHTML = parts.map((p) => `<div class="stat"><div class="lbl"><span class="dot" style="background:${p.color}"></span>${p.name}</div>
     <div class="val">${fmtS(p.size)}</div><div class="sub">${p.sub}</div></div>`).join("");
@@ -152,7 +154,7 @@ function renderOverview() {
   $("grid").innerHTML = R.categories.map((c) => {
     const badge = c.pick === "manual" ? `<span class="badge manual">${t("badgePick")}</span>`
       : inOneTap(c) ? `<span class="badge">${t("badgeAuto")}</span>` : `<span class="badge manual">${t("badgeOff")}</span>`;
-    const count = c.id === "bin" ? t("items", num(c.files)) : t("places", num(c.items.length), c.items.length);
+    const count = c.id === "bin" ? binCount(c) : t("places", num(c.items.length), c.items.length);
     return `<button class="cat-card" data-cat="${c.id}" aria-label="${esc(catName(c))}">${badge}<div class="cat-icon">${icon(c.icon)}</div>
       <div class="t">${esc(catName(c))}</div><div class="sz">${fmtS(c.size)} <span class="faint small">· ${count}</span></div>
       <div class="d">${esc(catShort(c))}</div></button>`;
@@ -209,7 +211,7 @@ function openDetail(id) {
   $("dIcon").style.color = c.color;
   const [n, u] = fmt(c.size);
   $("dNum").textContent = n; $("dUnit").textContent = u;
-  $("dCount").textContent = id === "bin" ? t("items", num(c.files)) : t("detailCount", num(c.files), num(c.items.length));
+  $("dCount").textContent = id === "bin" ? binCount(c) : t("detailCount", num(c.files), num(c.items.length));
   $("dHelp").textContent = catHelp(c);
   document.querySelector(".list-tools").classList.toggle("hidden", id === "bin" || !c.items.length);
   if (id === "bin") {
@@ -243,8 +245,8 @@ function updateDetail() {
   const b = $("actionBtn");
   b.className = "btn " + (c.id === "bin" ? "danger" : "primary");
   if (c.id === "bin") {
-    b.textContent = t("emptyBinBtn", fmtS(c.size));
-    b.disabled = !c.size;
+    b.textContent = c.unknown ? t("emptyBinBtnUnknown") : t("emptyBinBtn", fmtS(c.size));
+    b.disabled = !c.size && !c.unknown;
   } else {
     b.textContent = !picked.length ? t("selectToClean")
       : c.delete === "trash" ? t("moveToBin", fmtS(size)) : t("cleanSize", fmtS(size));
@@ -255,11 +257,11 @@ function updateDetail() {
 async function detailAction() {
   const c = cat(detailCat);
   if (c.id === "bin") {
-    const ok = await modal(t("emptyBinQ"), t("emptyBinBody", fmtS(c.size), num(c.files)),
+    const ok = await modal(t("emptyBinQ"), c.unknown ? t("emptyBinBodyUnknown") : t("emptyBinBody", fmtS(c.size), num(c.files)),
       [{ text: t("emptyPermanently"), value: true, cls: "danger" }, { text: t("cancel"), value: false }]);
     if (!ok) return;
     const r = await api.empty_bin();
-    await modal(r.ok ? t("binEmptied") : t("couldNotEmpty"), r.ok ? t("freedB", fmtS(r.freed)) : t("winRefused"), [{ text: t("ok"), value: 1, cls: "primary" }]);
+    await modal(r.ok ? t("binEmptied") : t("couldNotEmpty"), r.ok ? (r.freed ? t("freedB", fmtS(r.freed)) : "") : t("winRefused"), [{ text: t("ok"), value: 1, cls: "primary" }]);
     show("overview"); startScan();
     return;
   }
@@ -426,7 +428,11 @@ async function renderHistory() {
     const msg = [t("restoredN", r.ok)];
     if (r.gone) msg.push(t("restoreGone", r.gone));
     if (r.exists) msg.push(t("restoreExists", r.exists));
-    await modal(t("restoreDone"), msg.join("<br>"), [{ text: t("ok"), value: 1, cls: "primary" }]);
+    if (r.denied) msg.push(t("restoreDenied", r.denied));
+    const v = await modal(t("restoreDone"), msg.join("<br>"), r.denied
+      ? [{ text: t("openTrash"), value: "trash", cls: "primary" }, { text: t("ok"), value: 1 }]
+      : [{ text: t("ok"), value: 1, cls: "primary" }]);
+    if (v === "trash") api.open_trash();
     needRescan = true;
     renderHistory();
   }));
@@ -468,6 +474,11 @@ function renderSettings() {
     renderSettings();
   }));
   $("ageVal").textContent = S.min_age_days === 0 ? t("off") : t("days", S.min_age_days);
+  if (PLAT.os === "mac") {
+    $("fdaSec").classList.remove("hidden");
+    $("fdaText").innerHTML = PLAT.fda ? t("fdaOn") : `${t("fdaOff")}<br><br>${t("fdaSteps")}`;
+    $("fdaBtn").classList.toggle("hidden", PLAT.fda);
+  }
   document.querySelectorAll(".seg button").forEach((b) => b.classList.toggle("active", b.dataset.lang === (S.lang || "auto")));
   $("exList").innerHTML = (S.excluded || []).length ? S.excluded.map((p, i) =>
     `<div class="set-row"><span class="ci" style="background:#3a3a3c">${icon("folder")}</span><div class="tx"><div style="word-break:break-all">${esc(p)}</div></div>
@@ -504,6 +515,13 @@ function wire() {
   $("resetBtn").onclick = async () => { S = await api.reset_settings(); expanded.clear(); await saveSettings(true); renderSettings(); };
   $("ageMinus").onclick = () => { S.min_age_days = Math.max(0, S.min_age_days - 1); saveSettings(true); renderSettings(); };
   $("agePlus").onclick = () => { S.min_age_days = Math.min(30, S.min_age_days + 1); saveSettings(true); renderSettings(); };
+  $("fdaBtn").onclick = () => api.open_fda_settings();
+  $("fdaCheck").onclick = async () => {
+    const was = PLAT.fda;
+    PLAT = await api.platform();
+    renderSettings();
+    if (PLAT.fda !== was) needRescan = true;
+  };
   $("exAdd").onclick = async () => {
     const p = await api.pick_folder();
     if (p && !S.excluded.includes(p)) { S.excluded.push(p); saveSettings(true); renderSettings(); }
@@ -511,6 +529,7 @@ function wire() {
 }
 
 let SYS_LANG = "en";
+let PLAT = { os: "win", fda: true };
 function setLang() {
   LANG = (S.lang && S.lang !== "auto") ? S.lang : SYS_LANG;
   applyStatic();
@@ -523,6 +542,9 @@ window.addEventListener("pywebviewready", async () => {
   api = window.pywebview.api;
   S = await api.get_settings();
   SYS_LANG = await api.system_lang();
+  PLAT = await api.platform();
+  OS = PLAT.os;
+  document.documentElement.classList.toggle("mac", OS === "mac");
   LANG = (S.lang && S.lang !== "auto") ? S.lang : SYS_LANG;
   applyStatic();
   $("versionText").textContent = t("version", await api.version());

@@ -25,7 +25,7 @@ CACHE_NAMES = {"cache", "code cache", "gpucache", "dawncache", "dawnwebgpucache"
 # key, name, colour, icon, default-on in one-tap Clean, pick ("auto" = in one-tap
 # Clean when switched on; "manual" = always ticked by hand), delete ("direct"/"trash")
 CATEGORIES = [
-    dict(id="temp", name="Temp files", color="#FF9F0A", icon="clock", default=True, pick="auto", delete="direct",
+    dict(id="temp", name="Temp files", color="#FF9F0A", icon="clock", default=True, pick="auto", delete="direct", aged=True,
          short="Leftovers from installs and apps",
          help="Files programs put in the Windows temp folder and forgot. Only files older than the minimum age are removed. "
               "If deleted: nothing you use is lost; a program that is running may keep a few files open, those are skipped."),

@@ -7,9 +7,9 @@ import traceback
 
 import webview
 
-from . import cleaner, recyclebin, store
+from . import cleaner, store, trash
 from .scanner import scan
-from .safety import set_excluded
+from .safety import IS_MAC, set_excluded
 
 from . import __version__
 
@@ -80,8 +80,9 @@ class Api:
         return res
 
     def empty_bin(self):
-        size, count = recyclebin.info()
-        ok = recyclebin.empty()
+        size, count = trash.info()
+        size, count = max(size, 0), max(count, 0)
+        ok = trash.empty()
         if ok and size:
             store.add_history(dict(kind="bin", cats=["bin"], freed=size, deleted=count, skipped=0,
                                    trashed=[], restored=False))
@@ -94,23 +95,51 @@ class Api:
     def restore(self, entry_id):
         for e in store.load_history():
             if e.get("id") == entry_id:
-                out = dict(ok=0, gone=0, exists=0)
+                out = dict(ok=0, gone=0, exists=0, denied=0)
                 for t in e.get("trashed", []):
                     try:
-                        r = recyclebin.restore(t["path"])
+                        r = trash.restore(t["path"], t.get("where"))
                     except OSError:
                         r = "gone"
                     out[r if r in out else "gone"] += 1
-                store.update_history(entry_id, restored=True)
+                if not out["denied"]:
+                    store.update_history(entry_id, restored=True)
                 return out
-        return dict(ok=0, gone=0, exists=0)
+        return dict(ok=0, gone=0, exists=0, denied=0)
 
     # ------------------------------------------------------------ settings
     def version(self):
         return __version__
 
+    def platform(self):
+        """What the UI needs to know about the OS."""
+        if IS_MAC:
+            from . import trash_mac
+            return dict(os="mac", fda=trash_mac.has_full_disk_access())
+        return dict(os="win", fda=True)
+
+    def open_trash(self):
+        if IS_MAC:
+            from . import trash_mac
+            trash_mac.open_trash()
+        else:
+            subprocess.Popen(["explorer", "shell:RecycleBinFolder"])
+
+    def open_fda_settings(self):
+        if IS_MAC:
+            from . import trash_mac
+            trash_mac.open_full_disk_access_settings()
+
     def system_lang(self):
-        """'zh' when Windows' display language is Chinese, else 'en'."""
+        """'zh' when the OS display language is Chinese, else 'en'."""
+        if IS_MAC:
+            try:
+                out = subprocess.run(["defaults", "read", "-g", "AppleLanguages"], capture_output=True,
+                                     text=True).stdout
+                first = out.replace("(", "").strip().split("\n")[0].strip(' ",')
+                return "zh" if first.lower().startswith("zh") else "en"
+            except OSError:
+                return "en"
         try:
             import ctypes
             return "zh" if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x04 else "en"
@@ -138,6 +167,10 @@ class Api:
         return r[0] if r else None
 
     def open_folder(self, path):
+        if IS_MAC:
+            if os.path.exists(path):
+                subprocess.Popen(["open", "-R", path] if os.path.isfile(path) else ["open", path])
+            return
         if os.path.isfile(path):
             subprocess.Popen(["explorer", "/select,", path])
         elif os.path.isdir(path):
