@@ -5,6 +5,7 @@
 # Needs: python3 -m pip install -r requirements.txt pyinstaller
 set -euo pipefail
 cd "$(dirname "$0")/.."
+ROOT="$(pwd)"   # PyInstaller reads relative paths from --specpath, so pass full ones
 PY=${PYTHON:-python3}
 VERSION=$($PY -c "import pc_cleaner; print(pc_cleaner.__version__)")
 echo "PC Cleaner $VERSION (macOS $(uname -m))"
@@ -12,11 +13,11 @@ echo "PC Cleaner $VERSION (macOS $(uname -m))"
 # 1. The .app (onedir bundle)
 $PY -m PyInstaller --noconfirm --clean --windowed \
     --name "PC Cleaner" \
-    --icon assets/icon.icns \
+    --icon "$ROOT/assets/icon.icns" \
     --osx-bundle-identifier io.github.gos1997.pccleaner \
-    --add-data "pc_cleaner/ui:pc_cleaner/ui" \
+    --add-data "$ROOT/pc_cleaner/ui:pc_cleaner/ui" \
     --distpath build/dist --workpath build/work --specpath build \
-    run_app.py
+    "$ROOT/run_app.py"
 APP="build/dist/PC Cleaner.app"
 PLIST="$APP/Contents/Info.plist"
 
