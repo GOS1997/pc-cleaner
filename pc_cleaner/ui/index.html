@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PC Cleaner</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="glow"></div>
+
+<header class="topbar" id="topbar">
+  <div class="topbar-title" id="topbarTitle" data-i18n="overview">Overview</div>
+  <button class="back hidden" id="backBtn" data-i18n-aria="back" aria-label="Back">
+    <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+  </button>
+  <div class="pill">
+    <span class="ring"></span>
+    <button id="scanBtn" data-i18n-aria="scanAgain" aria-label="Scan again" title="Scan again">
+      <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ======================= OVERVIEW ======================= -->
+  <section class="view" id="view-overview">
+    <h1 data-i18n="overview">Overview</h1>
+    <div class="hero">
+      <div class="hero-left">
+        <div class="big"><span id="totalNum">--</span><span class="unit" id="totalUnit">GB</span></div>
+        <div class="items"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/></svg><span id="totalItems" data-i18n="scanning">Scanning...</span></div>
+        <div class="faint" id="lastScan">&nbsp;</div>
+        <div class="progress hidden" id="progress"><div id="progressBar"></div></div>
+      </div>
+      <svg class="donut" id="donut" viewBox="0 0 120 120"></svg>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="section-head"><h2 data-i18n="driveC">Drive C:</h2><span class="chip" id="diskChip">--</span></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="diskbar"><div class="used" id="barUsed"></div><div class="gain" id="barGain"></div></div>
+    <div class="faint small" id="diskNote">&nbsp;</div>
+
+    <h2 class="grid-title" data-i18n="freeUp">Free up space</h2>
+    <div class="grid" id="grid"></div>
+    <div class="spacer"></div>
+  </section>
+
+  <!-- ======================= RANKING ======================= -->
+  <section class="view hidden" id="view-ranking">
+    <h1 data-i18n="biggest">Biggest</h1>
+    <div class="faint" id="rankTotal">&nbsp;</div>
+    <div class="chips" id="rankChips">
+      <button class="chipbtn active" data-f="all" data-i18n="all">All</button>
+      <button class="chipbtn" data-f="safe" data-i18n="safe">Safe to clean</button>
+      <button class="chipbtn" data-f="review" data-i18n="review">Review first</button>
+    </div>
+    <div class="list-tools">
+      <button class="link" id="rankAll" data-i18n="selAll">Select all</button>
+      <button class="link" id="rankNone" data-i18n="selNone">Select none</button>
+      <span class="faint small" id="rankSelInfo"></span>
+    </div>
+    <div class="list" id="rankList"></div>
+    <div class="spacer"></div>
+  </section>
+
+  <!-- ======================= DETAIL ======================= -->
+  <section class="view hidden" id="view-detail">
+    <div class="detail-head">
+      <div class="cat-icon big-icon" id="dIcon"></div>
+      <div>
+        <div class="big small-big"><span id="dNum">0</span><span class="unit" id="dUnit">MB</span></div>
+        <div class="faint" id="dCount"></div>
+      </div>
+    </div>
+    <p class="help" id="dHelp"></p>
+    <div class="list-tools">
+      <button class="link" id="selAll" data-i18n="selAll">Select all</button>
+      <button class="link" id="selNone" data-i18n="selNone">Select none</button>
+      <span class="faint small" id="dSel"></span>
+    </div>
+    <div class="list" id="dList"></div>
+    <div class="spacer"></div>
+  </section>
+
+  <!-- ======================= HISTORY ======================= -->
+  <section class="view hidden" id="view-history">
+    <h1 data-i18n="history">History</h1>
+    <div class="faint" id="histTotal">&nbsp;</div>
+    <div id="histList"></div>
+    <div class="spacer"></div>
+  </section>
+
+  <!-- ======================= SETTINGS ======================= -->
+  <section class="view hidden" id="view-settings">
+    <h1 data-i18n="settings">Settings</h1>
+    <h2 data-i18n="language">Language</h2>
+    <div class="seg"><button data-lang="auto" data-i18n="langAuto">Follow Windows</button><button data-lang="zh">繁體中文</button><button data-lang="en">English</button></div>
+    <h2 data-i18n="oneTap">One-tap Clean</h2>
+    <p class="faint small" data-i18n="oneTapHelp">Choose what the round Clean button includes. Tap a row to switch single apps on or off.</p>
+    <div class="card-list" id="setCats"></div>
+    <button class="btn ghost" id="resetBtn" data-i18n="reset">Reset to recommended</button>
+
+    <h2 data-i18n="tempFiles">Temp files</h2>
+    <div class="card row-between">
+      <div><div data-i18n="keepNewer">Keep files newer than</div><div class="faint small" data-i18n="keepNewerSub">Files a program may still need</div></div>
+      <div class="stepper"><button id="ageMinus">-</button><span id="ageVal">1 day</span><button id="agePlus">+</button></div>
+    </div>
+
+    <h2 data-i18n="excluded">Excluded folders</h2>
+    <p class="faint small" data-i18n="excludedHelp">Nothing inside these folders is ever touched.</p>
+    <div class="card-list" id="exList"></div>
+    <button class="btn ghost" id="exAdd" data-i18n="addFolder">Add folder</button>
+
+    <h2 data-i18n="protected">Always protected</h2>
+    <p class="faint small" data-i18n="protectedText">Windows, Program Files, your Documents, Desktop, Pictures, Videos, Music and OneDrive, game folders
+      (Steam, Epic, Riot, Battle.net, Xbox, Minecraft launchers, emulators), any .git folder, and the excluded folders above.
+      Links and junctions are never followed. Files in use are skipped, never forced.</p>
+    <p class="faint small" id="versionText" style="margin-top:24px;text-align:center"></p>
+    <div class="spacer"></div>
+  </section>
+</main>
+
+<!-- bottom bar -->
+<nav class="dock">
+  <div class="tabs">
+    <button class="tab active" data-view="overview" data-i18n-aria="overview" aria-label="Overview">
+      <svg viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1 1 12 3z" class="fill"/><path d="M15 2.5A7 7 0 0 1 21.5 9H15z" class="fill"/></svg>
+    </button>
+    <button class="tab" data-view="ranking" data-i18n-aria="biggest" aria-label="Biggest">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h6"/></svg>
+    </button>
+    <button class="tab" data-view="history" data-i18n-aria="history" aria-label="History">
+      <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>
+    </button>
+    <button class="tab" data-view="settings" data-i18n-aria="settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+    </button>
+  </div>
+  <button class="fab" id="fab" data-i18n-aria="clean" aria-label="Clean">
+    <svg viewBox="0 0 24 24"><path d="M14 3l-4 8"/><path d="M6 12h10l1 3H5z" class="fill"/><path d="M5 15l-1 6h16l-1-6"/></svg>
+    <span id="fabLabel" data-i18n="clean">Clean</span>
+  </button>
+</nav>
+
+<!-- ranking action bar -->
+<div class="rankbar hidden" id="rankbar"><button class="btn primary" id="rankBtn">Clean</button></div>
+
+<!-- detail action bar -->
+<div class="actionbar hidden" id="actionbar"><button class="btn primary" id="actionBtn">Clean</button></div>
+
+<!-- modal -->
+<div class="modal hidden" id="modal"><div class="sheet"><h3 id="mTitle"></h3><div id="mBody"></div><div class="mbtns" id="mBtns"></div></div></div>
+
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

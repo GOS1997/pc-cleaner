@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!-- One share picture, 1080x1920. poster.html?n=1..5. Rendered to PNG by share/render.ps1. -->
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000;
+    font-family: "Microsoft JhengHei UI", "Microsoft JhengHei", "Segoe UI", sans-serif; color: #fff; }
+  .bg { position: absolute; inset: 0;
+    background: radial-gradient(120% 60% at 50% 0%, #0b5cff 0%, #0846c8 28%, #062a7a 52%, #02081c 78%, #000 100%); }
+  .top { position: absolute; top: 120px; left: 90px; right: 90px; }
+  .step { display: inline-block; font-size: 30px; font-weight: 700; letter-spacing: 2px; color: #9cc3ff;
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); border-radius: 30px; padding: 8px 24px; }
+  h1 { font-size: 92px; line-height: 1.15; font-weight: 800; margin-top: 34px; letter-spacing: 1px; }
+  p { font-size: 40px; line-height: 1.5; color: rgba(225,232,255,.78); margin-top: 26px; }
+  .phone { position: absolute; left: 50%; top: 640px; width: 750px; height: 1220px; transform: translateX(-50%);
+    border-radius: 70px; padding: 18px; background: #1a1a1e; box-shadow: 0 40px 120px rgba(0,30,120,.6), inset 0 0 0 2px #333; }
+  .screen { width: 714px; height: 1184px; border-radius: 54px; overflow: hidden; position: relative; background: #000; }
+  iframe { width: 476px; height: 789px; border: 0; transform: scale(1.5); transform-origin: 0 0; }
+  .brand { position: absolute; top: 60px; right: 90px; display: flex; align-items: center; gap: 16px; font-size: 32px; font-weight: 700; opacity: .9; }
+  .brand img { width: 56px; height: 56px; }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="brand"><img src="../assets/icon.png" alt="">PC Cleaner</div>
+<div class="top">
+  <span class="step" id="step"></span>
+  <h1 id="title"></h1>
+  <p id="sub"></p>
+</div>
+<div class="phone"><div class="screen"><iframe id="app" src="../pc_cleaner/ui/index.html"></iframe></div></div>
+
+<script src="mock.js"></script>
+<script>
+const SCENES = {
+  1: { title: "一眼睇晒<br>部電腦有幾多垃圾", sub: "暫存檔、快取、舊安裝檔、卸載殘留，全部分好類，仲話你知 C: 碟剩幾多位。", act: () => {} },
+  2: { title: "一鍵清理<br>只清安全嘅", sub: "預設只揀會自己長返嘅快取同暫存檔，清之前列明每類幾大，你確認先會清。", act: (w) => w.oneTap() },
+  3: { title: "邊樣最食位<br>排行榜話你知", sub: "所有項目由大到細排好，剔幾樣一次過清，或者逐行清。", act: (w) => w.show("ranking") },
+  4: { title: "刪錯？<br>一撳還原", sub: "安裝檔、殘留資料夾會先放入資源回收筒，喺「記錄」一撳就放返原位。", act: (w) => w.show("history") },
+  5: { title: "絕不掂你嘅<br>文件同遊戲", sub: "Windows、Program Files、文件、相片、遊戲資料夾一律唔准刪。清咩唔清咩、中定英文，你話事。",
+       act: (w) => w.show("settings") },
+};
+const n = +(new URLSearchParams(location.search).get("n") || 1);
+const s = SCENES[n];
+document.getElementById("step").textContent = `${n} / 5`;
+document.getElementById("title").innerHTML = s.title;
+document.getElementById("sub").textContent = s.sub;
+const frame = document.getElementById("app");
+frame.addEventListener("load", () => {
+  const w = frame.contentWindow;
+  w.pywebview = { api: MOCK_API };
+  w.dispatchEvent(new Event("pywebviewready"));
+  setTimeout(() => s.act(w), 900);
+});
+</script>
+</body>
+</html>
