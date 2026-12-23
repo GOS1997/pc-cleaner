@@ -72,7 +72,8 @@ put("Documents/100%_done.txt", "x")
 put("Documents/secret/diary.txt", "excluded knee")
 put("Documents/.ssh/config.txt", "hidden knee")
 put("Documents/Steam/save.txt", "game knee")
-put("AppData/Local/x.txt", "system knee")
+SYSTEM = "Library" if sys.platform == "darwin" else "AppData"
+put(SYSTEM + "/Local/x.txt", "system knee")
 inv = put("Downloads/knee invoice.pdf.txt", "nothing")
 put("Downloads/setup knee.exe", b"MZ")
 put("Downloads/photo.png", b"\x89PNG")
@@ -174,7 +175,7 @@ try:
     with open(finder.DB, "rb") as f:
         raw = f.read()
     check("and its text leaves the index", b"Gait analysis" not in raw and "成績表".encode() not in raw)
-    check("bad folders refused", [finder.folder_problem(p) for p in (os.path.join(H, "AppData"), os.path.join(DOCS, "secret"),
+    check("bad folders refused", [finder.folder_problem(p) for p in (os.path.join(H, SYSTEM), os.path.join(DOCS, "secret"),
           os.path.join(DOCS, ".ssh"), os.path.join(H, "nope"), DOCS)] == ["system", "excluded", "system", "missing", None])
     F.update(roots)
     check("index deleted, even while updating", F.delete_index() and not os.path.exists(finder.DB) and names("knee") == [])

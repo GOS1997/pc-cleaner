@@ -30,8 +30,11 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python tools/check_safety.py
       - run: python tools/check_profiles.py
+        if: ${{ !cancelled() }}   # show every failure in one run
       - run: python tools/check_finder.py
+        if: ${{ !cancelled() }}   # show every failure in one run
       - run: python tools/check_ai.py
+        if: ${{ !cancelled() }}   # show every failure in one run
       - run: python -m pc_cleaner --scan --items 3
 
   mac:
@@ -43,9 +46,23 @@ jobs:
       - run: pip install -r requirements.txt pyinstaller
       - run: python tools/check_safety.py
       - run: python tools/check_profiles.py
+        if: ${{ !cancelled() }}   # show every failure in one run
       - run: python tools/check_finder.py
+        if: ${{ !cancelled() }}   # show every failure in one run
       - run: python tools/check_ai.py
+        if: ${{ !cancelled() }}   # show every failure in one run
       - run: python -m pc_cleaner --scan --items 3
+      - name: Save, read and delete a made-up key in the Keychain
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        run: |
+          python -c "
+          from pc_cleaner import ai
+          o = 'https://example.com'
+          assert ai.set_key(o, 'made-up-key-1') and ai.get_key(o) == 'made-up-key-1', 'save'
+          assert ai.set_key(o, 'made-up-key-2') and ai.get_key(o) == 'made-up-key-2', 'replace'
+          assert ai.set_key(o, '') and ai.get_key(o) == '', 'delete'
+          print('PASS Keychain')"
       - run: python -c "import pc_cleaner.app"
       - run: bash scripts/build_mac.sh
       - name: Open the built app, it must stay open without errors
