@@ -1,6 +1,6 @@
 # PC Cleaner
 
-A small junk-file cleaner for Windows and macOS. It scans your computer, shows how much space temp files, caches, old installers, the Recycle Bin and uninstall leftovers take, and cleans them safely. It never touches the operating system, your personal files or your games.
+A small junk-file cleaner for Windows and macOS. It scans your computer, shows how much space temp files, caches, old installers, the Recycle Bin and uninstall leftovers take, and cleans them safely. It never touches the operating system or your games, and your own files only ever go to the Recycle Bin / Trash, when you pick them.
 
 English and Traditional Chinese (follows the Windows language, or pick one in Settings).
 
@@ -52,7 +52,22 @@ macOS may also ask to let PC Cleaner see your Downloads folder (for old installe
 | Uninstall leftovers | Windows AppData / ProgramData, Mac Application Support folders with no matching installed app, unused for 30 days | Recycle Bin / Trash | never: you tick each folder |
 | Recycle Bin / Trash | empty it | permanent, after a confirm | never |
 
+### Optional tools (off until you turn them on, never part of one-tap Clean)
+
+- **Downloads files**: filter by type and age, tick, send to the Recycle Bin / Trash.
+- **Large files**: a list of files over 500 MB in your personal folders. List only.
+- **Apps** (Windows): size and, where known, about when each was last opened. Removing is left to Windows.
+
 Also: a C: drive space bar, a **Biggest** list of everything sorted by size, plain-language help on every category, a check for running apps before cleaning (it never closes them), and **History** with a Restore button for anything sent to the Recycle Bin.
+
+## Find files, and Ask AI (optional)
+
+- **Find files** searches names and the text inside documents (txt, md, csv, docx, xlsx, pptx, PDF) in the folders you pick. It works offline and needs no AI. The index stays on your computer (it is not encrypted) and can be deleted in the app.
+- **Ask AI** answers questions such as "which files are about knee rehab?" with files you can open. It is off until you set it up:
+  - **On your computer:** [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai). Nothing leaves your computer.
+  - **Online, with your own API key:** GPT, Claude, Gemini, Grok, Muse, or another OpenAI-style address. File names, folders, dates and short excerpts are sent to that service, after you agree. API use is usually charged separately from a monthly plan, and not every service is available in every region.
+- Keys are kept in Windows Credential Manager / the Mac Keychain. The AI cannot delete or change anything. Folders under Excluded folders are never searched or sent.
+- Without Ask AI, the app does not use the network.
 
 ## Safety
 
@@ -79,6 +94,7 @@ pip install -r requirements.txt
 python -m pc_cleaner                  # open the app
 python -m pc_cleaner --scan --items 5 # dry run in the console, deletes nothing
 python tools\check_safety.py          # safety self-test in throw-away folders
+python tools\check_finder.py          # file search; check_ai.py tests Ask AI with a fake AI
 ```
 
 Build the installer (needs `pip install pyinstaller` and [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
@@ -89,7 +105,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build.ps1
 
 Output: `build\installer\PC-Cleaner-Setup-<version>.exe`. On a Mac: `bash scripts/build_mac.sh` gives `build/installer/PC-Cleaner-<version>-mac.dmg`. GitHub Actions tests every push on Windows and macOS and attaches the `.dmg` to each `v*` release. Settings, history and logs are kept in `%USERPROFILE%\.pc-cleaner\`.
 
-Built with Python, [pywebview](https://pywebview.flowrl.com/) and [Send2Trash](https://github.com/arsenetar/send2trash).
+Built with Python, [pywebview](https://pywebview.flowrl.com/) and [Send2Trash](https://github.com/arsenetar/send2trash) and [pypdf](https://github.com/py-pdf/pypdf).
 
 ## License
 

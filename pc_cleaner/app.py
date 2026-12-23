@@ -7,7 +7,7 @@ import traceback
 
 import webview
 
-from . import cleaner, store, trash
+from . import ai, cleaner, finder, store, trash
 from .scanner import scan
 from .safety import IS_MAC, set_excluded
 
@@ -21,7 +21,18 @@ logging.basicConfig(filename=os.path.join(LOG_DIR, "app.log"), level=logging.INF
 log = logging.getLogger("pc-cleaner")
 
 # Fields the UI needs (keeps the bridge light: no roots/patterns).
-UI_FIELDS = ("id", "cat", "label", "app", "path", "size", "files", "newest", "mode", "delete", "checked")
+UI_FIELDS = ("id", "cat", "label", "app", "path", "size", "files", "newest", "mode", "delete", "checked", "store")
+
+
+def mask(text, user):
+    """Hide the home folder, the user name and e-mail addresses in text that leaves the PC."""
+    import re
+    home = os.path.expanduser("~")
+    for h in {home, home.replace("\\", "/"), home.lower()}:
+        text = text.replace(h, "~")
+    if user and len(user) >= 2:
+        text = re.sub(re.escape(user), "<user>", text, flags=re.I)
+    return re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "<email>", text)
 
 
 class Api:
@@ -31,6 +42,9 @@ class Api:
         self._progress = dict(scanning=False, text="", frac=0.0, error=None)
         self._result = None
         self._items = {}
+        self._finder = finder.Finder()
+        self._asker = ai.Asker(self._finder)
+        set_excluded(store.load_settings().get("excluded", []))
 
     # ------------------------------------------------------------ scan
     def start_scan(self):
@@ -64,8 +78,15 @@ class Api:
     def check_running(self, ids):
         return cleaner.running_apps([self._items[i] for i in ids if i in self._items])
 
+    def _item(self, i):
+        """A scanned item, or a file from Find files (ids start with "find:")."""
+        if str(i).startswith("find:"):
+            return self._finder.bin_item(i, self._folders())
+        return self._items.get(i)
+
     def clean(self, ids, allow_permanent=False, skip_apps=None):
-        items = [self._items[i] for i in ids if i in self._items]
+        items = [self._item(i) for i in ids]
+        items = [it for it in items if it]
         try:
             res = cleaner.clean(items, allow_permanent=allow_permanent, skip_apps=skip_apps or [])
         except Exception:
@@ -75,8 +96,10 @@ class Api:
         log.info("cleaned %s: freed=%s deleted=%s skipped=%s trashed=%s", cats, res["freed"], res["deleted"],
                  res["skipped"], len(res["trashed"]))
         if res["freed"] or res["trashed"]:
-            store.add_history(dict(kind="clean", cats=cats, freed=res["freed"], deleted=res["deleted"],
-                                   skipped=res["skipped"], trashed=res["trashed"], restored=False))
+            e = store.add_history(dict(kind="clean", cats=cats, freed=res["freed"], in_bin=res["in_bin"],
+                                       deleted=res["deleted"], skipped=res["skipped"], trashed=res["trashed"],
+                                       restored=False))
+            res["history_id"] = e["id"]
         return res
 
     def empty_bin(self):
@@ -150,8 +173,12 @@ class Api:
         return store.load_settings()
 
     def save_settings(self, s):
+        old = store.load_settings()
         store.save_settings(s)
         set_excluded(s.get("excluded", []))
+        if any(sorted(old.get(k, [])) != sorted(s.get(k, [])) for k in ("search_folders", "excluded")):
+            if s.get("search_folders") or os.path.exists(finder.DB):
+                self._finder.update(s.get("search_folders", []))  # also removes what is no longer picked
         return True
 
     def reset_settings(self):
@@ -159,12 +186,165 @@ class Api:
         old = store.load_settings()
         s["excluded"] = old.get("excluded", [])  # keep the user's exclusions and language
         s["lang"] = old.get("lang", "auto")
+        s["search_folders"], s["ai"] = old.get("search_folders", []), old["ai"]
+        s["seen_intro"], s["intro_version"] = old.get("seen_intro", False), old.get("intro_version", 0)
         store.save_settings(s)
         return s
 
     def pick_folder(self):
         r = self._window.create_file_dialog(webview.FileDialog.FOLDER)
         return r[0] if r else None
+
+    # ------------------------------------------------------------ find files
+    def _folders(self):
+        return store.load_settings().get("search_folders", [])
+
+    def search_suggested(self):
+        return finder.suggested()
+
+    def search_folder_problem(self, path):
+        return finder.folder_problem(path)
+
+    def search_state(self):
+        return self._finder.state()
+
+    def search_update(self):
+        if self._folders():
+            self._finder.update(self._folders())
+
+    def search_stop(self):
+        self._finder.stop()
+
+    def search_delete(self):
+        """Delete the index and forget the folders, so it is not built again by itself."""
+        s = store.load_settings()
+        s["search_folders"] = []
+        store.save_settings(s)
+        return self._finder.delete_index()
+
+    def search(self, query, kind="all"):
+        return self._finder.search(query, self._folders(), kind)
+
+    def search_preview(self, i, query=""):
+        try:
+            return self._finder.preview(i, query, self._folders())
+        except OSError:
+            return dict(type="gone")
+
+    def search_here(self, ids):
+        """Which of these files are still there (a card may have been moved to the bin)."""
+        return [i for i in ids if self._finder.path_of(i, self._folders())]
+
+    def search_open(self, i):
+        """Open a found file in its usual program: "ok", "gone", or "folder" when it was only shown in its folder."""
+        path = self._finder.path_of(i, self._folders())
+        if not path:
+            return "gone"
+        if os.path.splitext(path)[1].lower() in finder.OPEN_EXT:
+            try:
+                if IS_MAC:
+                    if subprocess.run(["open", path], capture_output=True).returncode == 0:
+                        return "ok"
+                else:
+                    os.startfile(path)
+                    return "ok"
+            except OSError:  # no program for this type
+                pass
+        self.open_folder(path)
+        return "folder"
+
+    # ------------------------------------------------------------ ask AI
+    def ai_info(self, url):
+        """What the settings page shows for an address."""
+        try:
+            _, origin, local = ai.parse(url)
+            return dict(ok=True, origin=origin, local=local, has_key=bool(ai.get_key(origin)))
+        except ai.AIError:
+            return dict(ok=False)
+
+    def ai_services(self):
+        return ai.SERVICES
+
+    def ai_page(self, service, which):
+        """Open a service's own page in the browser: only the addresses listed in ai.SERVICES."""
+        import webbrowser
+        for s in ai.SERVICES:
+            if s["id"] == service and which in ("key", "regions") and s[which]:
+                webbrowser.open(s[which])
+
+    def ai_key(self, url, key):
+        try:
+            return ai.set_key(ai.parse(url)[1], key)
+        except ai.AIError:
+            return False
+
+    def ai_models(self, url):
+        try:
+            return dict(models=ai.models(url))
+        except ai.AIError as e:
+            return dict(error=e.code)
+
+    def ai_ask(self, question):
+        conf = store.load_settings()["ai"]
+        try:
+            # Checked here as well as on screen: nothing goes to an address the person has not agreed to.
+            if not conf["on"] or not conf["model"] or conf["consent"] != ai.parse(conf["url"])[1]:
+                return dict(error="off")
+            import getpass
+            user = getpass.getuser()
+            return self._asker.ask(question, conf, self._folders(), lambda s: mask(s, user))
+        except ai.AIError as e:
+            return dict(error=e.code)
+        except Exception as e:
+            log.error("ask ai failed: %s", type(e).__name__, exc_info=True)
+            return dict(error="server")
+
+    def ai_progress(self):
+        return self._asker.progress
+
+    def ai_cancel(self):
+        self._asker.cancel()
+
+    def ai_sent(self):
+        return "\n\n".join(self._asker.sent)
+
+    def open_storage_settings(self):
+        """Windows' own Storage page (Cleanup recommendations, previous Windows, update files: needs admin, so
+        Windows does it, not us). macOS: Storage settings."""
+        if IS_MAC:
+            subprocess.Popen(["open", "x-apple.systempreferences:com.apple.settings.Storage"])
+        else:
+            os.startfile("ms-settings:storagesense")
+
+    def open_apps_settings(self):
+        if not IS_MAC:
+            os.startfile("ms-settings:appsfeatures")
+
+    def report(self):
+        """Problem report for the user to copy and send: version, OS, recent log lines.
+        The user name and home folder are replaced, so no personal paths go out."""
+        import getpass
+        import platform
+        import sys
+        lines = []
+        try:
+            with open(os.path.join(LOG_DIR, "app.log"), encoding="utf-8", errors="replace") as f:
+                lines = f.readlines()[-60:]
+        except OSError:
+            pass
+        text = (f"PC Cleaner {__version__}\n{platform.platform()} ({platform.machine()})\n"
+                f"Python {sys.version.split()[0]}\n\n" + "".join(lines))
+        return mask(text, getpass.getuser())
+
+    def copy_text(self, text):
+        try:
+            if IS_MAC:
+                subprocess.run(["pbcopy"], input=text.encode("utf-8"), check=True)
+            else:
+                subprocess.run(["clip"], input=text.encode("utf-16"), check=True, creationflags=0x08000000)
+            return True
+        except (OSError, subprocess.CalledProcessError):
+            return False
 
     def open_folder(self, path):
         if IS_MAC:

@@ -32,7 +32,10 @@ def check(name, cond):
 
 # 1. blocked places are never safe, even when passed as their own root
 common = [os.path.join(HOME, "Documents", "a.txt"), os.path.join(HOME, "Desktop", "a"), os.path.join(HOME, "Pictures", "a"),
-          PF, os.path.join(P, "x"), os.path.join(HOME, ".claude", "x"), os.path.join(HOME, "src", ".git", "objects", "a")]
+          PF, os.path.join(P, "x"), os.path.join(HOME, ".claude", "x"), os.path.join(HOME, "src", ".git", "objects", "a"),
+          os.path.join(HOME, ".claude-b", "projects", "p", "s.jsonl"), os.path.join(HOME, ".claude-work", "x"),
+          os.path.join(HOME, ".codex", "auth.json"), os.path.join(HOME, ".gemini", "antigravity", "x"),
+          os.path.join(HOME, ".grok", "sessions", "x"), os.path.join(HOME, ".aws", "credentials")]
 if IS_MAC:
     blocked = common + [
         "/System/Library/Caches/x", "/Library/Caches/x", "/Applications/Safari.app/x", "/usr/local/x", "/private/etc/x",

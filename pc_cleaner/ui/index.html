@@ -45,6 +45,10 @@
 
     <h2 class="grid-title" data-i18n="freeUp">Free up space</h2>
     <div class="grid" id="grid"></div>
+
+    <h2 data-i18n="more">Free up even more</h2>
+    <p class="faint small" data-i18n="moreHelp">Optional tools.</p>
+    <div class="card-list" id="moreList"></div>
     <div class="spacer"></div>
   </section>
 
@@ -66,6 +70,36 @@
     <div class="spacer"></div>
   </section>
 
+  <!-- ======================= FIND FILES ======================= -->
+  <section class="view hidden" id="view-search">
+    <h1 data-i18n="search">Find files</h1>
+    <p class="help" id="sIntro" data-i18n="searchIntro"></p>
+    <div id="sBox">
+      <input id="sInput" type="search" autocomplete="off" spellcheck="false" maxlength="300">
+      <button class="btn ask" id="sAsk"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span data-i18n="askAi">Ask AI</span></button>
+      <div class="list-tools">
+        <span class="small" id="sStatus"></span>
+        <button class="link" id="sManage"></button>
+      </div>
+      <div class="progress wide hidden" id="sProgress"><div></div></div>
+    </div>
+    <div id="sFolders">
+      <div class="card-list" id="sFolderList"></div>
+      <button class="btn ghost" id="sAdd" data-i18n="addFolder">Add folder</button>
+      <div id="sIndexBtns">
+        <button class="btn ghost" id="sUpdate"></button>
+        <button class="btn ghost warn" id="sDelete" data-i18n="searchDelete">Delete index</button>
+      </div>
+      <p class="faint small" data-i18n="searchNote" style="margin-top:14px"></p>
+    </div>
+    <div id="sResults">
+      <div class="chips" id="sKinds"></div>
+      <div class="faint small" id="sCount"></div>
+      <div id="sList"></div>
+    </div>
+    <div class="spacer"></div>
+  </section>
+
   <!-- ======================= DETAIL ======================= -->
   <section class="view hidden" id="view-detail">
     <div class="detail-head">
@@ -76,6 +110,8 @@
       </div>
     </div>
     <p class="help" id="dHelp"></p>
+    <div class="chips hidden" id="dKinds"></div>
+    <div class="chips hidden" id="dAges"></div>
     <div class="list-tools">
       <button class="link" id="selAll" data-i18n="selAll">Select all</button>
       <button class="link" id="selNone" data-i18n="selNone">Select none</button>
@@ -115,6 +151,27 @@
       <button class="btn ghost" id="fdaBtn" data-i18n="fdaBtn">Open System Settings</button>
       <button class="btn ghost" id="fdaCheck" data-i18n="fdaRecheck">Check again</button>
     </div>
+    <h2 data-i18n="extrasTitle">More tools</h2>
+    <p class="faint small" data-i18n="extrasHelp">Switch optional tools on or off.</p>
+    <div class="card-list" id="setExtras"></div>
+
+    <div id="aiSec">
+      <h2 data-i18n="askAi">Ask AI</h2>
+      <p class="faint small" data-i18n="aiHelp"></p>
+      <div class="card-list"><div class="set-row" id="aiOn" role="switch"><div class="tx"><div data-i18n="aiSwitch"></div><div data-i18n="aiSwitchSub"></div></div><span class="switch"></span></div></div>
+      <div id="aiConf">
+        <div class="chips" id="aiPresets"></div>
+        <p class="faint small" id="aiWhere"></p>
+        <div class="links" id="aiLinks"></div>
+        <label class="field"><span data-i18n="aiAddress"></span><input id="aiUrl" spellcheck="false" autocomplete="off"></label>
+        <label class="field"><span id="aiKeyLabel"></span><input id="aiKey" type="password" autocomplete="off"></label>
+        <button class="btn ghost" id="aiConnect" data-i18n="aiConnect"></button>
+        <p class="small" id="aiStatus"></p>
+        <label class="field" id="aiModelRow"><span data-i18n="aiModel"></span><select id="aiModelSel"></select><input id="aiModel" spellcheck="false" autocomplete="off"></label>
+        <button class="btn ghost warn hidden" id="aiKeyDel" data-i18n="aiKeyDel"></button>
+      </div>
+    </div>
+
     <h2 data-i18n="excluded">Excluded folders</h2>
     <p class="faint small" data-i18n="excludedHelp">Nothing inside these folders is ever touched.</p>
     <div class="card-list" id="exList"></div>
@@ -124,6 +181,12 @@
     <p class="faint small" data-i18n="protectedText">Windows, Program Files, your Documents, Desktop, Pictures, Videos, Music and OneDrive, game folders
       (Steam, Epic, Riot, Battle.net, Xbox, Minecraft launchers, emulators), any .git folder, and the excluded folders above.
       Links and junctions are never followed. Files in use are skipped, never forced.</p>
+    <h2 data-i18n="help">Help</h2>
+    <div class="card-list">
+      <div class="set-row" id="sysCleanRow"><div class="tx"><div data-i18n="sysClean">Windows system cleanup</div><div data-i18n="sysCleanSub"></div></div><span class="go">›</span></div>
+      <div class="set-row" id="reportRow"><div class="tx"><div data-i18n="report">Copy problem report</div><div data-i18n="reportSub"></div></div><span class="go">›</span></div>
+    </div>
+    <p class="faint small" data-i18n="privacy" style="margin-top:14px">Everything happens on this computer.</p>
     <p class="faint small" id="versionText" style="margin-top:24px;text-align:center"></p>
     <div class="spacer"></div>
   </section>
@@ -137,6 +200,9 @@
     </button>
     <button class="tab" data-view="ranking" data-i18n-aria="biggest" aria-label="Biggest">
       <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h6"/></svg>
+    </button>
+    <button class="tab" data-view="search" data-i18n-aria="search" aria-label="Find files">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
     </button>
     <button class="tab" data-view="history" data-i18n-aria="history" aria-label="History">
       <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>

@@ -14,6 +14,8 @@ Each finder returns a list of item dicts:
 import glob
 import os
 
+from . import user_files
+
 from .safety import HOME, LOCAL, ROAMING, LOCALLOW, downloads_folder, is_link, norm
 
 TEMP = os.environ.get("TEMP", os.path.join(LOCAL, "Temp"))
@@ -68,6 +70,19 @@ CATEGORIES = [
          short="Folders of removed programs",
          help="Folders in AppData and ProgramData that do not match any installed program. This is a guess: portable apps and "
               "tools without an installer can show up here too. Nothing is ticked for you; ticked folders go to the Recycle Bin."),
+    dict(id="files", name="Downloads files", color="#40C8E0", icon="doc", default=False, pick="manual", delete="trash", extra=True,
+         short="Photos, PDF, Word, Excel ... in Downloads",
+         help="Everything else in your Downloads folder, sorted by type and age. Nothing is ticked for you: these may be "
+              "files you still need. Ticked files go to the Recycle Bin and can be put back from History."),
+    dict(id="big", name="Large files", color="#FF9F0A", icon="weight", default=False, pick="manual", delete="none", extra=True, view=True,
+         short="Big files in your own folders",
+         help="Files of {min} or more in Documents, Desktop, Pictures, Videos, Music and Downloads. Listed only: nothing "
+              "can be deleted from this page. Use the folder button to look at one and decide yourself."),
+    dict(id="apps", name="Apps", color="#30D158", icon="grid", default=False, pick="manual", delete="none", extra=True, view=True,
+         short="Size and when you last opened each app",
+         help="Installed programs and Store apps, the ones not opened for the longest time first. Last opened is an estimate "
+              "from Windows' own records of apps started from Start, the taskbar or a shortcut; 'unknown' means Windows "
+              "kept no record. To remove an app, use Windows' Installed apps page (button below)."),
     dict(id="bin", name="Recycle Bin", color="#8E8E93", icon="trash", default=False, pick="manual", delete="bin",
          short="Files you deleted before",
          help="Everything in the Recycle Bin. Emptying it is permanent, so it is never part of one-tap Clean."),
@@ -329,5 +344,16 @@ def find_app():
     return out
 
 
+def find_files():
+    return user_files.find_downloads(INSTALLER_EXT)
+
+
+def find_apps():
+    from .apps_windows import find_apps as f
+    return f()
+
+
 FINDERS = dict(temp=find_temp, browser=find_browser, app=find_app, ai_app=find_ai_app, dev=find_dev,
-               winx=find_winx, models=find_models, shader=find_shader, installers=find_installers)
+               winx=find_winx, models=find_models, shader=find_shader, installers=find_installers,
+               files=find_files, apps=find_apps)
+EXTRAS = ("files", "big", "apps")

@@ -4,11 +4,9 @@
   empty()           True on success (permanent)
   send(path)        move to the bin/Trash; returns where it went (Mac) or None
   restore(orig, where)  'ok', 'gone', 'exists' or 'denied' (Mac without Full Disk Access)
-  room()            bytes that still fit before Windows would delete permanently
+  room(path)        bytes that still fit before Windows would delete permanently
+  missing(paths, since)  paths that were sent but did not arrive in the bin
 """
-import os
-import shutil
-
 from .safety import IS_MAC
 
 if IS_MAC:
@@ -39,10 +37,13 @@ def restore(original, where=None):
     return _impl.restore(original)
 
 
-def room():
+def room(path):
+    """How many more bytes the bin for this path can take. 0: it has none, or it is switched off."""
     if IS_MAC:
         return 1 << 62  # the Mac Trash has no size limit
-    # Windows' default Recycle Bin limit is about 5% of the drive.
-    total = shutil.disk_usage(os.environ.get("SystemDrive", "C:") + "\\").total
-    used, _ = _impl.info()
-    return max(int(total * 0.05) - used, 1024 ** 3)
+    return _impl.room(path)
+
+
+def missing(paths, since):
+    """Of the paths just sent (after time `since`), those that are not in the bin."""
+    return set() if IS_MAC else _impl.missing(paths, since)

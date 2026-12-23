@@ -22,6 +22,9 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install -r requirements.txt
       - run: python tools/check_safety.py
+      - run: python tools/check_profiles.py
+      - run: python tools/check_finder.py
+      - run: python tools/check_ai.py
       - run: python -m pc_cleaner --scan --items 3
 
   mac:
@@ -32,9 +35,26 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install -r requirements.txt pyinstaller
       - run: python tools/check_safety.py
+      - run: python tools/check_profiles.py
+      - run: python tools/check_finder.py
+      - run: python tools/check_ai.py
       - run: python -m pc_cleaner --scan --items 3
       - run: python -c "import pc_cleaner.app"
       - run: bash scripts/build_mac.sh
+      - name: Open the built app, it must stay open without errors
+        run: |
+          "build/dist/PC Cleaner.app/Contents/MacOS/PC Cleaner" & pid=$!
+          sleep 25
+          kill -0 $pid
+          screencapture -x build/installer/window.png || true
+          kill $pid
+          log="$HOME/.pc-cleaner/logs/app.log"
+          if [ -f "$log" ]; then cat "$log"; ! grep -q Traceback "$log"; fi
+      - uses: actions/upload-artifact@v5
+        with:
+          name: mac-window
+          path: build/installer/window.png
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v5
         with:
           name: mac-dmg

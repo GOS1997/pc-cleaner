@@ -1,11 +1,13 @@
 """Find and measure everything. Reads only: nothing here deletes."""
 import fnmatch
+import hashlib
 import os
 import shutil
 import time
 
 from . import trash
 from .rules import CATEGORIES, FINDERS, MIN_SIZE, find_leftovers
+from .user_files import find_big
 from .safety import BLOCKED_NAMES, BLOCKED_PREFIXES, GAME_NAMES, IS_WIN, is_link, is_safe, set_excluded
 
 
@@ -69,6 +71,17 @@ def measure(item, min_age_days=0):
     return size, files, newest
 
 
+def set_ids(cat_id, items):
+    """Give every item an id made from what it is, not from its position in the list: the screen may still
+    show an older scan, and an id must never come to mean another file."""
+    seen = {}
+    for it in items:
+        key = "|".join((os.path.normcase(it.get("path") or ""), it.get("mode") or "", it["app"], it["label"]))
+        h = hashlib.sha1(key.encode("utf-8", "surrogatepass")).hexdigest()[:16]
+        seen[h] = seen.get(h, 0) + 1
+        it["id"] = f"{cat_id}:{h}" + (f":{seen[h]}" if seen[h] > 1 else "")
+
+
 def scan(settings, progress=lambda text, frac: None):
     """Return a dict: categories (with items), bin, disk, time."""
     set_excluded(settings.get("excluded", []))
@@ -78,9 +91,36 @@ def scan(settings, progress=lambda text, frac: None):
     for i, c in enumerate(CATEGORIES):
         progress(c["id"], i / n)  # the UI turns the id into text
         cat = {k: c[k] for k in ("id", "name", "color", "icon", "default", "pick", "delete", "short", "help")}
+        cat.update(extra=bool(c.get("extra")), view=bool(c.get("view")), off=False)
         cat["enabled"] = settings["categories"].get(c["id"], False) if c["pick"] == "auto" else False
         disabled = set(settings.get("disabled_apps", {}).get(c["id"], []))
         items = []
+        if c.get("extra") and not settings.get("extras", {}).get(c["id"]):
+            # optional feature switched off: not scanned at all
+            cat.update(off=True, size=0, files=0, items=[], apps=[])
+            cats.append(cat)
+            continue
+        if c.get("view"):
+            # listed only (Large files, Apps): no safety check needed because nothing can be deleted
+            raw = (find_big(settings.get("big_min_mb", 500) * 1024 * 1024, settings.get("excluded", []))
+                   if c["id"] == "big" else FINDERS[c["id"]]())
+            set_ids(c["id"], raw)
+            for it in raw:
+                if c["id"] == "apps":
+                    size, files, newest = it.get("app_size", 0), 0, it.get("last_used", 0)
+                else:
+                    size, files, newest = measure(it)
+                it.update(cat=c["id"], size=size, files=files, newest=newest, min_age=0,
+                          delete="none", checked=False)
+                items.append(it)
+            if c["id"] == "apps":  # longest unused first; unknown ones last
+                items.sort(key=lambda x: (x["newest"] == 0, x["newest"], -x["size"]))
+            else:
+                items.sort(key=lambda x: -x["size"])
+            cat.update(items=items, size=sum(x["size"] for x in items), files=sum(x["files"] for x in items),
+                       apps=sorted({x["app"] for x in items}))
+            cats.append(cat)
+            continue
         if c["id"] == "bin":
             size, count = trash.info()
             # -1: the Mac does not let us look inside the Trash (no Full Disk Access)
@@ -88,7 +128,8 @@ def scan(settings, progress=lambda text, frac: None):
             cats.append(cat)
             continue
         raw = find_leftovers() if c["id"] == "leftovers" else FINDERS[c["id"]]()
-        for j, it in enumerate(raw):
+        set_ids(c["id"], raw)
+        for it in raw:
             if not safe_item(it):
                 continue  # blocked place (game, personal, excluded): never shown
             age = min_age if c.get("aged") else 0
@@ -98,7 +139,7 @@ def scan(settings, progress=lambda text, frac: None):
                     continue
             if size == 0:
                 continue
-            it.update(id=f"{c['id']}:{j}", cat=c["id"], size=size, files=files, newest=newest,
+            it.update(cat=c["id"], size=size, files=files, newest=newest,
                       min_age=age, delete=c["delete"])
             it["checked"] = bool(cat["enabled"] and it["app"] not in disabled)
             items.append(it)

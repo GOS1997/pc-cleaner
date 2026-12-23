@@ -16,6 +16,7 @@ Write-Host "PC Cleaner $version"
 & $py -m PyInstaller --noconfirm --clean --windowed `
     --name "PC Cleaner" `
     --icon "$root\assets\icon.ico" `
+    --exclude-module PIL --exclude-module numpy `
     --add-data "$root\pc_cleaner\ui;pc_cleaner\ui" `
     --distpath "$root\build\dist" --workpath "$root\build\work" --specpath "$root\build" `
     "$root\run_app.py"

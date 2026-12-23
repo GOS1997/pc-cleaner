@@ -42,9 +42,12 @@ GAME_NAMES = {
     "modrinthapp", "atlauncher", "dolphin emulator", "yuzu", "ryujinx", "pcsx2", "rpcs3", "retroarch",
 }
 # Folder names that are never deleted wherever they appear.
-BLOCKED_NAMES = {".git", ".svn", ".hg", ".ssh", ".gnupg", ".claude", ".claude-b"}
-# macOS: Apple's own folders (com.apple.*) are never touched, outside the carve-outs below.
-BLOCKED_PREFIXES = ("com.apple.",) if IS_MAC else ()
+# Includes the home folders of AI tools (chats, memory, logins) and of cloud/dev credentials.
+BLOCKED_NAMES = {".git", ".svn", ".hg", ".ssh", ".gnupg", ".codex", ".gemini", ".grok", ".copilot", ".aws", ".azure",
+                 ".kube", ".docker"}
+# Folder names starting with these are never touched: every Claude config folder (.claude, .claude-work, ...),
+# and on macOS Apple's own folders (com.apple.*), outside the carve-outs below.
+BLOCKED_PREFIXES = (".claude",) + (("com.apple.",) if IS_MAC else ())
 
 
 def norm(path):

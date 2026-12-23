@@ -16,7 +16,10 @@ def dry_run(show_items):
     r = scan(load_settings(), lambda t, f: print("scanning", t, file=sys.stderr))
     one_tap = 0
     for c in r["categories"]:
-        mark = "on " if c["enabled"] else ("pick" if c["pick"] == "manual" else "off")
+        if c.get("off"):
+            print(f"[opt ] {c['name']:<24} (optional tool, switched off)")
+            continue
+        mark = "view" if c.get("view") else "on " if c["enabled"] else ("pick" if c["pick"] == "manual" else "off")
         print(f"[{mark}] {c['name']:<24} {fmt(c['size']):>10}  {c['files']} files")
         one_tap += sum(i["size"] for i in c["items"] if i["checked"])
         if show_items:

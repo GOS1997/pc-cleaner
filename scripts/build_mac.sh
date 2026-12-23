@@ -12,6 +12,7 @@ echo "PC Cleaner $VERSION (macOS $(uname -m))"
 
 # 1. The .app (onedir bundle)
 $PY -m PyInstaller --noconfirm --clean --windowed \
+  --exclude-module PIL --exclude-module numpy \
     --name "PC Cleaner" \
     --icon "$ROOT/assets/icon.icns" \
     --osx-bundle-identifier io.github.gos1997.pccleaner \

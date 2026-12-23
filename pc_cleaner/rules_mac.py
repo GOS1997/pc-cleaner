@@ -6,6 +6,8 @@ the home folder are the same there).
 import glob
 import os
 
+from . import user_files
+
 from .rules_windows import CACHE_NAMES, existing, find_models, find_named, item, rel_label
 from .safety import APPSUP, CACHES, HOME, LIB, TMP, downloads_folder, is_link, norm
 
@@ -61,6 +63,14 @@ CATEGORIES = [
          short="Folders of removed apps",
          help="Folders in Library/Application Support that match no app in Applications. This is a guess: command-line tools "
               "and apps run from elsewhere can show up here too. Nothing is ticked for you; ticked folders go to the Trash."),
+    dict(id="files", name="Downloads files", color="#40C8E0", icon="doc", default=False, pick="manual", delete="trash", extra=True,
+         short="Photos, PDF, Word, Excel ... in Downloads",
+         help="Everything else in your Downloads folder, sorted by type and age. Nothing is ticked for you: these may be "
+              "files you still need. Ticked files go to the Trash and can be put back from History."),
+    dict(id="big", name="Large files", color="#FF9F0A", icon="weight", default=False, pick="manual", delete="none", extra=True, view=True,
+         short="Big files in your own folders",
+         help="Files of {min} or more in Documents, Desktop, Pictures, Movies, Music and Downloads. Listed only: nothing "
+              "can be deleted from this page. Use the folder button to look at one and decide yourself."),
     dict(id="bin", name="Trash", color="#8E8E93", icon="trash", default=False, pick="manual", delete="bin",
          short="Files you deleted before",
          help="Everything in the Trash. Emptying it is permanent, so it is never part of one-tap Clean. "
@@ -243,5 +253,10 @@ def find_app():
     return out
 
 
+def find_files():
+    return user_files.find_downloads(INSTALLER_EXT)
+
+
 FINDERS = dict(temp=find_temp, browser=find_browser, app=find_app, ai_app=find_ai_app, dev=find_dev,
-               macx=find_macx, models=find_models, xcode=find_xcode, installers=find_installers)
+               macx=find_macx, models=find_models, xcode=find_xcode, installers=find_installers, files=find_files)
+EXTRAS = ("files", "big")
