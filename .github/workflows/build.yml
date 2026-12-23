@@ -9,6 +9,10 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Mac runner, for when macos-latest has none free (must be Apple Silicon)
+        default: macos-latest
 
 permissions:
   contents: write
@@ -31,7 +35,7 @@ jobs:
       - run: python -m pc_cleaner --scan --items 3
 
   mac:
-    runs-on: macos-latest   # Apple Silicon
+    runs-on: ${{ inputs.mac || 'macos-latest' }}   # Apple Silicon
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
