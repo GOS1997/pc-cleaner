@@ -13,6 +13,9 @@ on:
 permissions:
   contents: write
 
+env:
+  PYTHONIOENCODING: utf-8   # the tests print Chinese
+
 jobs:
   test-windows:
     runs-on: windows-latest
