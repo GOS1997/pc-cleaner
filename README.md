@@ -109,7 +109,7 @@ Built with Python, [pywebview](https://pywebview.flowrl.com/) and [Send2Trash](h
 
 ## Credits
 
-Made by [GOS1997](https://github.com/GOS1997), with thanks to [ccc202](https://github.com/ccc202) (co-author).
+Made by [GOS1997](https://github.com/GOS1997) and [ccc202](https://github.com/ccc202).
 
 ## License
 
