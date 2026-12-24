@@ -107,6 +107,10 @@ Output: `build\installer\PC-Cleaner-Setup-<version>.exe`. On a Mac: `bash script
 
 Built with Python, [pywebview](https://pywebview.flowrl.com/) and [Send2Trash](https://github.com/arsenetar/send2trash) and [pypdf](https://github.com/py-pdf/pypdf).
 
+## Credits
+
+Made by [GOS1997](https://github.com/GOS1997), with thanks to [ccc202](https://github.com/ccc202) (co-author).
+
 ## License
 
 [MIT](LICENSE)
